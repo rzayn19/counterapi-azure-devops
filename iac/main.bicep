@@ -56,14 +56,26 @@ resource appService 'Microsoft.Web/sites@2023-01-01' = {
       alwaysOn: true
       appSettings: [
         // https:// prefix added here inside Bicep — pipeline passes URL without it
-        { name: 'DOCKER_REGISTRY_SERVER_URL'      value: 'https://${containerRegistryUrl}' }
-        { name: 'DOCKER_REGISTRY_SERVER_USERNAME' value: containerRegistryUsername }
-        { name: 'DOCKER_REGISTRY_SERVER_PASSWORD' value: containerRegistryPassword }
+        { name: 'DOCKER_REGISTRY_SERVER_URL'      
+          value: 'https://${containerRegistryUrl}'
+        }
+        { name: 'DOCKER_REGISTRY_SERVER_USERNAME'
+          value: containerRegistryUsername
+        }
+        { name: 'DOCKER_REGISTRY_SERVER_PASSWORD'
+          value: containerRegistryPassword
+        }
 
-        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING' value: appInsights.properties.ConnectionString }
+        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          value: appInsights.properties.ConnectionString
+        }
 
-        { name: 'ASPNETCORE_URLS' value: 'http://+:5000' }
-        { name: 'WEBSITES_PORT'   value: '5000' }
+        { name: 'ASPNETCORE_URLS'
+          value: 'http://+:5000'
+        }
+        { name: 'WEBSITES_PORT'
+          value: '5000'
+        }
       ]
     }
   }
