@@ -1,11 +1,14 @@
-param location string           // Azure region e.g. westeurope
-param environmentName string    // e.g. dev, staging, prod
-param dockerImage string        // e.g. myregistry.azurecr.io/counterapi:$(Build.BuildId)
-param dockerRegistryUrl string  // e.g. https://myregistry.azurecr.io
-param dockerRegistryUsername string
 
-@secure()                        // marked secure — Azure will never log this value
-param dockerRegistryPassword string
+param location string               // e.g. North Europe
+param environmentName string        // e.g. dev
+param containerRegistryUrl string   // e.g. counterapiregistry.azurecr.io
+param containerRegistryUsername string
+param dockerImage string            // e.g. counterapiregistry.azurecr.io/counterapi:42
+
+@secure()
+param containerRegistryPassword string
+
+
 
 resource logWorkspace 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
   name: 'log-counterapi-${environmentName}'
@@ -15,6 +18,7 @@ resource logWorkspace 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
     retentionInDays: 30
   }
 }
+
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'appi-counterapi-${environmentName}'
@@ -26,6 +30,7 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
+
 resource appServicePlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: 'plan-counterapi-${environmentName}'
   location: location
@@ -35,9 +40,10 @@ resource appServicePlan 'Microsoft.Web/serverfarms@2023-01-01' = {
     tier: 'Basic'
   }
   properties: {
-    reserved: true
+    reserved: true  // mandatory for Linux
   }
 }
+
 
 resource appService 'Microsoft.Web/sites@2023-01-01' = {
   name: 'counterapi-${environmentName}'
@@ -46,18 +52,16 @@ resource appService 'Microsoft.Web/sites@2023-01-01' = {
     serverFarmId: appServicePlan.id
     httpsOnly: true
     siteConfig: {
-      linuxFxVersion: 'DOCKER|${dockerImage}'  // updated by CD pipeline on every release
+      linuxFxVersion: 'DOCKER|${dockerImage}'
       alwaysOn: true
       appSettings: [
-        // Docker registry credentials — so App Service can pull the image from ACR
-        { name: 'DOCKER_REGISTRY_SERVER_URL'      value: dockerRegistryUrl }
-        { name: 'DOCKER_REGISTRY_SERVER_USERNAME' value: dockerRegistryUsername }
-        { name: 'DOCKER_REGISTRY_SERVER_PASSWORD' value: dockerRegistryPassword }
+        // https:// prefix added here inside Bicep — pipeline passes URL without it
+        { name: 'DOCKER_REGISTRY_SERVER_URL'      value: 'https://${containerRegistryUrl}' }
+        { name: 'DOCKER_REGISTRY_SERVER_USERNAME' value: containerRegistryUsername }
+        { name: 'DOCKER_REGISTRY_SERVER_PASSWORD' value: containerRegistryPassword }
 
-        // Application Insights — wires the app to the monitoring resource above
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING' value: appInsights.properties.ConnectionString }
 
-        // Port config — must match EXPOSE 5000 in the Dockerfile
         { name: 'ASPNETCORE_URLS' value: 'http://+:5000' }
         { name: 'WEBSITES_PORT'   value: '5000' }
       ]
