@@ -35,7 +35,7 @@ stages:
                 - task: DownloadPipelineArtifact@2
                   displayName: 'Download Build ID from CI'
                   inputs:
-                    source: specific
+                    source: azure-build
                     pipeline: CI
                     artifact: buildid
                     path: $(Pipeline.Workspace)/buildid
