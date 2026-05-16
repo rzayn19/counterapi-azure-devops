@@ -7,7 +7,7 @@ resources:
       trigger:
         branches:
           include:
-            - main              # only deploy when CI ran against main branch
+            - master            # only deploy when CI ran against master branch
 
 
 variables:
@@ -26,9 +26,7 @@ stages:
     jobs:
       - deployment: DeployBicep
         displayName: 'Deploy Bicep Templates'
-        environment: dev              # approval gate configured on this environment
-                                      # in Azure DevOps — someone must approve before
-                                      # this stage runs
+        environment: dev
         strategy:
           runOnce:
             deploy:
@@ -54,7 +52,7 @@ stages:
                 
                 - checkout: self
 
-                
+
                 - task: AzureCLI@2
                   displayName: 'Deploy Bicep Infrastructure'
                   inputs:
@@ -66,18 +64,17 @@ stages:
                         --resource-group $(resourceGroup) \
                         --template-file iac/main.bicep \
                         --parameters \
-                            location=$(location) \
+                            location="$(location)" \
                             environmentName=$(environmentName) \
-                            dockerImage=$(dockerRegistryUrl)/$(imageRepository):$(readBuildId.imageTag) \
-                            dockerRegistryUrl=https://$(dockerRegistryUrl) \
-                            dockerRegistryUsername=$(dockerRegistryUsername) \
-                            dockerRegistryPassword=$(dockerRegistryPassword)
-
+                            dockerImage=$(containerRegistryUrl)/$(imageRepository):$(readBuildId.imageTag) \
+                            dockerRegistryUrl=https://$(containerRegistryUrl) \
+                            dockerRegistryUsername=$(containerRegistryUsername) \
+                            dockerRegistryPassword=$(containerRegistryPassword)
 
 
   - stage: Deploy
     displayName: 'Deploy Application'
-    dependsOn: Infrastructure         # will not run if Infrastructure stage fails
+    dependsOn: Infrastructure
     jobs:
       - deployment: DeployApp
         displayName: 'Restart App Service'
