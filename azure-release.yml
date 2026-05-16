@@ -1,14 +1,15 @@
-trigger: none   # never triggers on code push — only triggered by CI pipeline below
+
+
+trigger: none
 
 resources:
   pipelines:
     - pipeline: CI
-      source: azure-build       # must match the exact CI pipeline name in Azure DevOps
+      source: azure-build
       trigger:
         branches:
           include:
-            - master            # only deploy when CI ran against master branch
-
+            - master
 
 variables:
   - group: counterapi-variables
@@ -19,7 +20,6 @@ pool:
   vmImage: ubuntu-latest
 
 stages:
-
 
   - stage: Infrastructure
     displayName: 'Deploy Infrastructure'
@@ -32,7 +32,6 @@ stages:
             deploy:
               steps:
 
-                
                 - task: DownloadPipelineArtifact@2
                   displayName: 'Download Build ID from CI'
                   inputs:
@@ -41,7 +40,6 @@ stages:
                     artifact: buildid
                     path: $(Pipeline.Workspace)/buildid
 
-                
                 - script: |
                     buildId=$(cat $(Pipeline.Workspace)/buildid/buildid.txt)
                     echo "##vso[task.setvariable variable=imageTag;isOutput=true]$buildId"
@@ -49,9 +47,7 @@ stages:
                   displayName: 'Read Build ID'
                   name: readBuildId
 
-                
                 - checkout: self
-
 
                 - task: AzureCLI@2
                   displayName: 'Deploy Bicep Infrastructure'
@@ -67,9 +63,9 @@ stages:
                             location="$(location)" \
                             environmentName=$(environmentName) \
                             dockerImage=$(containerRegistryUrl)/$(imageRepository):$(readBuildId.imageTag) \
-                            dockerRegistryUrl=https://$(containerRegistryUrl) \
-                            dockerRegistryUsername=$(containerRegistryUsername) \
-                            dockerRegistryPassword=$(containerRegistryPassword)
+                            containerRegistryUrl=$(containerRegistryUrl) \
+                            containerRegistryUsername=$(containerRegistryUsername) \
+                            containerRegistryPassword=$(containerRegistryPassword)
 
 
   - stage: Deploy
